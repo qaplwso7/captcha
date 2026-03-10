@@ -3,12 +3,14 @@
 #include <array>
 #include <cmath>
 #include <iostream>
+#include <ctime>
 
+/// Item 4
 class MyFont {
 public:
     MyFont(const MyFont&) = delete;
     MyFont& operator=(const MyFont&) = delete;
-    static sf::Font& Instance() {
+    static const sf::Font& Instance() {
         static MyFont instance;
         return instance.m_font;
     }
@@ -21,12 +23,14 @@ private:
     sf::Font m_font;
 };
 
+/// Item 2
 void generate_captcha(const sf::View& view, std::array<sf::Text, 5>& captcha) {
     sf::Vector2f view_size = view.getSize();
     sf::Vector2f view_center = view.getCenter();
 
     float bukva_size_limit = std::min(view_size.x / captcha.size(), view_size.y / captcha.size());
 
+/// generate bukvs
     for(size_t i = 0; i < captcha.size(); ++i) {
         char bukva = static_cast<char>(65 + (rand() % 26));
         captcha[i].setString(bukva);
@@ -44,6 +48,7 @@ void generate_captcha(const sf::View& view, std::array<sf::Text, 5>& captcha) {
         captcha[i].setOrigin({bounds.size.x / 2.0f, bounds.size.y / 2.0f});
     }
 
+/// captcha positioning
     float total_bukvs_width = 0;
     for(size_t i = 0; i < captcha.size(); ++i)
         total_bukvs_width += captcha[i].getLocalBounds().size.x;
@@ -60,6 +65,7 @@ void generate_captcha(const sf::View& view, std::array<sf::Text, 5>& captcha) {
     }
 }
 
+/// Item 5
 bool compare(const sf::Text& user_input, const std::array<sf::Text, 5>& captcha) {
     std::string input = user_input.getString();
     std::string captcha_string;
@@ -77,12 +83,15 @@ bool compare(const sf::Text& user_input, const std::array<sf::Text, 5>& captcha)
     return captcha_string == input;
 }
 
+/// Item 3, 5, 6
 void event_handling(sf::RenderWindow& window, sf::Text& user_input, std::array<sf::Text, 5>& captcha, sf::View& view) {
     while(auto event = window.pollEvent()) {
+        /// Item 6
         if(event->is<sf::Event::Closed>()) {
             user_input.setString("");
             generate_captcha(view, captcha);
         }
+        /// Item 6
         if(auto ptr_event = event->getIf<sf::Event::Resized>()) {
             view.setSize(sf::Vector2f{ ptr_event->size });
             window.setView(view);
@@ -91,6 +100,7 @@ void event_handling(sf::RenderWindow& window, sf::Text& user_input, std::array<s
                 view.getCenter().y - view.getSize().y / 2.0f + 15.0f});
             generate_captcha(view, captcha);
         }
+        /// Item 3
         else if(auto ptr_event = event->getIf<sf::Event::TextEntered>()) {
             std::cout << "Entered character: "
                         << static_cast<char>(ptr_event->unicode) << '\n';
@@ -99,6 +109,7 @@ void event_handling(sf::RenderWindow& window, sf::Text& user_input, std::array<s
                 user_input.setString(user_input.getString() + ptr_event->unicode);
             }
         }
+        /// Item 5
         else if(auto ptr_event = event->getIf<sf::Event::KeyPressed>()) {
             if(ptr_event->code == sf::Keyboard::Key::Backspace) {
                 std::string input = user_input.getString();
@@ -113,9 +124,8 @@ void event_handling(sf::RenderWindow& window, sf::Text& user_input, std::array<s
                     generate_captcha(view, captcha);
                 }
             }
-            if(ptr_event->code == sf::Keyboard::Key::LControl) {
+            if(ptr_event->code == sf::Keyboard::Key::LControl)
                 window.close();
-            }
         }
     }
 }
@@ -131,19 +141,23 @@ void render(sf::RenderWindow& window, const std::array<sf::Text, 5>& captcha, co
 int main() {
     std::srand(static_cast<unsigned>(std::time(nullptr)));
 
-    sf::RenderWindow window{ sf::VideoMode({ 400,300 }), "YOU WON'T PASS!" };
+    sf::RenderWindow window{ sf::VideoMode({ 400,300 }), "Tired of entering captcha? Then press left CTRL key and captcha will close!" };
     window.setKeyRepeatEnabled(false);
 
     sf::View view = window.getView();
+
+    /// Item 2
     std::array<sf::Text, 5> captcha{ MyFont::Instance(),
         MyFont::Instance(), MyFont::Instance(),
         MyFont::Instance(),MyFont::Instance()
     };
 
+    /// Item 3
     sf::Text user_input(MyFont::Instance());
     user_input.setFillColor(sf::Color::Red);
     user_input.setPosition({5.0f, 15.0f});
 
+    generate_captcha(view, captcha);
     while(window.isOpen()) {
         event_handling(window, user_input, captcha, view);
         render(window, captcha, user_input);
