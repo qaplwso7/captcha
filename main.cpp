@@ -40,21 +40,21 @@ void generate_captcha(const sf::View& view, std::array<sf::Text, 5>& captcha) {
         sf::Angle degree_rand = sf::degrees(rand() % 61 - 30);
         letter.setRotation(degree_rand);
 
-        sf::FloatRect bounds = letter.getGlobalBounds();
+        sf::FloatRect bounds = letter.getLocalBounds();
         letter.setOrigin(bounds.size / 2.0f);
     }
 
     /// captcha positioning
     float total_letters_width = 0;
     for (const auto& letter : captcha)
-        total_letters_width += letter.getGlobalBounds().size.x;
+        total_letters_width += letter.getLocalBounds().size.x;
 
     float space = (view_size.x - total_letters_width) / (captcha.size() + 1);
     float bound_left = view_center.x - view_size.x / 2.0f;
 
     float current_x = 0.0f;
     for (size_t i = 0; i < captcha.size(); ++i) {
-        float width = captcha[i].getGlobalBounds().size.x;
+        float width = captcha[i].getLocalBounds().size.x;
         float center_x = bound_left + (i + 1) * space + current_x + width / 2.0f;
         captcha[i].setPosition({center_x, view_center.y});
         current_x += width;
@@ -74,8 +74,7 @@ bool compare(const sf::Text& user_input, const std::array<sf::Text, 5>& captcha)
         return false;
 
     for (char & letter : input)
-        if (letter > 96 && letter < 123)
-            letter -= 32;
+        letter = std::toupper(letter);
 
     return captcha_string == input;
 }
